@@ -1,5 +1,7 @@
 #include "travel_speed.h"
+#include "config.h"
 #include "hand_holding.h"
+#include <cmath>
 #include <bit>
 
 namespace Wayfarer
@@ -32,11 +34,9 @@ namespace Wayfarer
         REL::Relocation<std::uintptr_t> site{RELOCATION_ID(37013, 37943), REL::Relocate(0x1A, 0x51)};
         REL::Relocation<std::uintptr_t> getScale{RELOCATION_ID(19238, 19664)};
         const auto target = site.address() + 5 + *reinterpret_cast<const std::int32_t*>(site.address() + 1);
-        const auto text = REL::Module::get().segment(REL::Segment::textx);
-        const bool gameCode = target >= text.address() && target < text.address() + text.size();
         if (*reinterpret_cast<const std::uint8_t*>(site.address()) != 0xE8 ||
-            (gameCode && target != getScale.address())) {
-            logger::error("[Speed] Unexpected hook instruction; retaining native gait speeds");
+            target != getScale.address()) {
+            logger::error("[Speed] Unexpected hook instruction (opcode/target mismatch); retaining native gait speeds");
             return;
         }
         SKSE::AllocTrampoline(64);
@@ -66,6 +66,12 @@ namespace Wayfarer
     float TravelSpeed::GetMultiplier(RE::Actor* actor)
     {
         const float base = original(actor);
+        if (!std::isfinite(base) || base < 0.1F || base > 10.0F) {
+            return 1.0F;
+        }
+        if (!Settings::GetSingleton().Get().enabled) {
+            return base;
+        }
         const float tetherScale = HandHolding::SpeedMultiplier(actor);
         if (tetherScale != 1.0F) {
             return base * tetherScale;
