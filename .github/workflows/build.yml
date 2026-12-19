@@ -6,10 +6,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Clone CommonLibSSE-NG 7.5.1
-        run: git clone https://github.com/CharmedBaryon/CommonLibSSE-NG.git C:\CommonLibSSE-NG
+        run: git clone --filter=blob:none https://github.com/CharmedBaryon/CommonLibSSE-NG.git C:\CommonLibSSE-NG
       - name: Checkout pinned revision
         working-directory: C:\CommonLibSSE-NG
-        run: git checkout bedcb1e05418baba7b316a650b6180c2dd6007a8
+        run: git fetch --depth 1 origin bedcb1e05418baba7b316a650b6180c2dd6007a8; git checkout FETCH_HEAD
       - name: vcpkg install
         run: |
           C:\vcpkg\vcpkg.exe install --x-manifest-root=C:\CommonLibSSE-NG --x-install-root=${{ github.workspace }}\build\deps\vcpkg --triplet=x64-windows-static-md --x-no-default-features
