@@ -1,0 +1,24 @@
+name: Build Wayfarer fix
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone CommonLibSSE-NG 7.5.1
+        run: git clone https://github.com/CharmedBaryon/CommonLibSSE-NG.git C:\CommonLibSSE-NG
+      - name: Checkout pinned revision
+        working-directory: C:\CommonLibSSE-NG
+        run: git checkout bedcb1e05418baba7b316a650b6180c2dd6007a8
+      - name: vcpkg install
+        run: |
+          C:\vcpkg\vcpkg.exe install --x-manifest-root=C:\CommonLibSSE-NG --x-install-root=${{ github.workspace }}\build\deps\vcpkg --triplet=x64-windows-static-md --x-no-default-features
+      - name: Configure
+        run: |
+          cmake -S . -B build\modern -G "Visual Studio 17 2022" -A x64 -DWAYFARER_COMMONLIB_SOURCE=C:\CommonLibSSE-NG -DCMAKE_PREFIX_PATH=${{ github.workspace }}\build\deps\vcpkg\x64-windows-static-md -DSIMPLEINI_INCLUDE_DIRS=${{ github.workspace }}\build\deps\vcpkg\x64-windows-static-md\include -DBUILD_TESTS=OFF -DENABLE_SKYRIM_SE=ON -DENABLE_SKYRIM_AE=ON -DENABLE_SKYRIM_VR=OFF -DSKSE_SUPPORT_XBYAK=ON -DSKSE_SUPPORT_PATCH_SAFETY=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL
+      - name: Build
+        run: cmake --build build\modern --config Release --parallel 8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wayfarer-dll
+          path: build/modern/bin/Release/Wayfarer.dll
